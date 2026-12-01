@@ -47,3 +47,18 @@ def test_column_and_line_numbers(fake):
     (f,) = scan_text(text)
     assert f.line == 2
     assert f.column == text.splitlines()[1].index("ghp") + 1
+
+
+def test_keys_ending_in_dash_or_underscore_are_found():
+    # Google keys (and Anthropic/OpenAI/JWT/Slack tokens) can end in "-" or "_";
+    # a trailing \b used to drop them when the next character was a quote.
+    from credscan.scanner import scan_text
+    from conftest import rand
+    import string
+    body = rand(34, string.ascii_letters + string.digits, 41)
+    for tail in "-_":
+        key = "AIza" + body + tail
+        hits = scan_text(f'"apiKey": "{key}"')
+        assert [h.rule_id for h in hits] == ["google-api-key"]
+    tok = "sk-ant" + "-" + rand(40, seed=42) + "-"
+    assert [h.rule_id for h in scan_text(f"KEY='{tok}'")] == ["anthropic-api-key"]

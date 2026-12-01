@@ -89,6 +89,20 @@ pytest -q
 
 Regex and entropy rules catch common formats but not everything: a custom internal token with no recognizable prefix and a low-entropy password will be missed. Treat this as one layer of defense, alongside keeping secrets in environment variables or a secrets manager.
 
+## Benchmark
+
+`python3 bench/benchmark.py` (no dependencies, seeded, all fake secrets generated at runtime). Results on Python 3.14:
+
+| What | Result |
+|---|---|
+| Recall on 1,300 fake-but-realistic secrets (100 per rule family, 13 families) | **100%** |
+| Secret lookalikes flagged (400 placeholders / low-entropy values), regex alone | 83.8% (335) |
+| Same lookalikes, with the entropy + placeholder filter | **0%** (0): the filter removes every one |
+| Clean real code: Python 3.14 standard library, tests excluded (613 files, 305,027 lines, 11.3 MB) | **0** false positives |
+| Throughput on that code | ~85,000 lines/s (~3.2 MB/s) on a laptop |
+
+The benchmark also caught a real bug: Google API keys (and Anthropic, OpenAI, JWT and Slack tokens) can end in `-` or `_`, and a trailing `\b` dropped them when a quote followed. Those rules now end in a lookahead instead; a regression test covers it.
+
 ## License
 
 MIT
