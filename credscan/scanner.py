@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import fnmatch
+import hashlib
 import os
 import subprocess
 from dataclasses import dataclass, field
@@ -37,6 +38,13 @@ class Finding:
         if len(s) <= 8:
             return "*" * len(s)
         return f"{s[:4]}{'*' * min(len(s) - 8, 24)}{s[-4:]}"
+
+    @property
+    def fingerprint(self) -> str:
+        """Stable ID for baselines: same rule + file + secret, regardless of line number.
+        Only a hash is stored, so a baseline file never contains the secret itself."""
+        raw = f"{self.rule_id}\0{self.path}\0{self.secret}".encode()
+        return hashlib.sha256(raw).hexdigest()[:16]
 
     def to_dict(self) -> dict:
         d = {

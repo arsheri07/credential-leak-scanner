@@ -47,6 +47,15 @@ cat file.txt | credscan --stdin
 - Add `# credscan: ignore` to a line to skip it.
 - List glob patterns in a `.credscanignore` file at the scan root (e.g. `tests/fixtures/*`).
 
+### Adopting on an existing repo (baseline)
+
+```bash
+credscan . --write-baseline .credscan-baseline.json   # record what's there today
+credscan . --baseline .credscan-baseline.json         # only fail on new findings
+```
+
+The baseline stores a short hash of each finding (rule, file and secret), never the secret itself. A finding keeps its identity if its line number changes, so unrelated edits don't bring old findings back. Rotate the real secrets anyway; a baseline only stops the noise.
+
 ### Pre-commit hook
 
 ```yaml
@@ -83,7 +92,7 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-43 tests cover every rule, false-positive cases, redaction, ignore files, git history (a secret added and then deleted is still found), and the CLI's exit codes and output formats. The test suite builds its fake keys at runtime, so this repository passes its own scan.
+46 tests cover every rule, baselines, false-positive cases, redaction, ignore files, git history (a secret added and then deleted is still found), and the CLI's exit codes and output formats. The test suite builds its fake keys at runtime, so this repository passes its own scan.
 
 ## Limitations
 
